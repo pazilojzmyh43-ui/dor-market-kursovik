@@ -13,10 +13,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from .models import Blog
 from .models import Comment
 from .models import Category, Product, Order, OrderLine
-from .forms import CommentForm
+from .forms import FeedbackForm, CommentForm
 from .forms import BlogForm, CategoryForm, ProductForm
 
 
+# ЛР 6: Django проверяет пароль в LoginView, а наследник выбирает стартовый раздел по роли.
 class RoleLoginView(LoginView):
     """Вход с переходом в раздел, который соответствует роли."""
 
@@ -77,6 +78,7 @@ def save_cart(request, cart):
     request.session.modified = True
 
 
+# ЛР 4: представление главной страницы собирает данные и передаёт их мастер-шаблону.
 def home(request):
     """Renders the home page."""
     assert isinstance(request, HttpRequest)
@@ -105,6 +107,46 @@ def contact(request):
         {
             'title': 'Контакты',
             'message': 'Страница с нашими контактами.',
+            'year': _year(),
+        }
+    )
+
+
+# ЛР 5: GET показывает форму, POST проверяет введённые данные и выводит ответ.
+def feedback(request):
+    assert isinstance(request, HttpRequest)
+    # GET создаёт пустую форму, POST привязывает к ней отправленные браузером поля.
+    if request.method == 'POST':
+        form = FeedbackForm(request.POST)
+        if form.is_valid():
+            # Берём только очищенные значения; коды вариантов заменяем на подписи.
+            answers = []
+            for field_name, field in form.fields.items():
+                value = form.cleaned_data[field_name]
+                choices = dict(getattr(field, 'choices', ()))
+                if isinstance(value, (list, tuple)):
+                    display_value = ', '.join(str(choices.get(item, item)) for item in value)
+                else:
+                    display_value = choices.get(value, value)
+                answers.append((field.label, display_value or 'Не указано'))
+            return render(
+                request,
+                'app/pool.html',
+                {
+                    'title': 'Отзыв отправлен',
+                    'submitted': True,
+                    'answers': answers,
+                    'year': _year(),
+                }
+            )
+    else:
+        form = FeedbackForm()
+    return render(
+        request,
+        'app/pool.html',
+        {
+            'title': 'Обратная связь',
+            'form': form,
             'year': _year(),
         }
     )
@@ -153,6 +195,7 @@ def videopost(request):
 def blog(request):
     """Renders the blog page."""
     assert isinstance(request, HttpRequest)
+    # ЛР 7–8: ORM получает статьи из SQLite через QuerySet, сначала новые.
     posts = Blog.objects.order_by('-posted')
     return render(
         request,
@@ -168,17 +211,20 @@ def blog(request):
 def blogpost(request, parametr):
     """Renders the blogpost page."""
     assert isinstance(request, HttpRequest)
-    post_1 = Blog.objects.get(id=parametr)
-    comments = Comment.objects.filter(post=parametr)
+    # ЛР 8–9: выбираем запись по первичному ключу и её комментарии по дате.
+    post_1 = get_object_or_404(Blog, id=parametr)
+    comments = Comment.objects.filter(post=post_1).order_by('-date')
     if request.method == "POST":
+        # ЛР 9: запрет анонимной отправки проверяется на сервере.
+        if not request.user.is_authenticated:
+            return redirect('login')
         form = CommentForm(request.POST)
         if form.is_valid():
-            if not request.user.is_authenticated:
-                return redirect('login')
+            # В форме нет автора и статьи: дополняем модель перед записью в БД.
             comment_f = form.save(commit=False)
             comment_f.author = request.user
             comment_f.date = datetime.now()
-            comment_f.post = Blog.objects.get(id=parametr)
+            comment_f.post = post_1
             comment_f.save()
             return redirect('blogpost', parametr=post_1.id)
     else:
@@ -202,6 +248,7 @@ def newpost(request):
     if denied:
         return denied
     if request.method == "POST":
+        # ЛР 10: request.FILES передаёт выбранный файл изображения в форму статьи.
         form = BlogForm(request.POST, request.FILES)
         if form.is_valid():
             post_f = form.save(commit=False)
@@ -270,6 +317,7 @@ def deletepost(request, parametr):
 def registration(request):
     """Renders the registration page."""
     assert isinstance(request, HttpRequest)
+    # ЛР 6: UserCreationForm проверяет логин и пару паролей; созданный пользователь получает роль клиента.
     if request.method == "POST":
         regform = UserCreationForm(request.POST)
         if regform.is_valid():

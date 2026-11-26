@@ -4,6 +4,7 @@
 <h2>{{ title }}</h2>
 <p>Новости салона. Краткое содержание ведёт на полный текст.</p>
 
+{# ЛР 8: цикл выводит статьи из QuerySet, подготовленного функцией blog. #}
 {% for post in posts %}
 <hr />
 <div class="blogstyle">
@@ -16,7 +17,8 @@
     </p>
     {% endif %}
 </div>
-<p><a href="{% url 'blogpost' parametr=post.id %}">{{ post.description }}</a></p>
+<p>{{ post.description }}</p>
+<p><a class="btn btn-default" href="{% url 'blogpost' parametr=post.id %}">Читать далее</a></p>
 {% empty %}
 <p>Статей пока нет.</p>
 {% endfor %}

@@ -11,6 +11,7 @@
 
 <p>{{ post_1.content|linebreaksbr }}</p>
 
+{# ЛР 9: форму видят вошедшие пользователи; сервер отдельно блокирует анонимный POST. #}
 {% if user.is_authenticated %}
     <h3>Добавить комментарий</h3>
     <form method="POST">{% csrf_token %}
@@ -30,5 +31,8 @@
     <p>{{ comment.text|linebreaksbr }}</p>
 </div>
 {% endfor %}
+
+{# ЛР 8: ссылка возвращает читателя к ленте блога. #}
+<p><a class="btn btn-default" href="{% url 'blog' %}">Назад</a></p>
 
 {% endblock %}

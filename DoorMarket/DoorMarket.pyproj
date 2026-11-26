@@ -45,6 +45,7 @@
     <Compile Include="app\management\commands\seed.py" />
     <Compile Include="app\migrations\__init__.py" />
     <Compile Include="app\migrations\0001_initial.py" />
+    <Compile Include="app\migrations\0002_unique_product_names.py" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="requirements.txt" />
@@ -54,6 +55,7 @@
     <Content Include="app\templates\app\index.html" />
     <Content Include="app\templates\app\about.html" />
     <Content Include="app\templates\app\contact.html" />
+    <Content Include="app\templates\app\pool.html" />
     <Content Include="app\templates\app\links.html" />
     <Content Include="app\templates\app\registration.html" />
     <Content Include="app\templates\app\blog.html" />

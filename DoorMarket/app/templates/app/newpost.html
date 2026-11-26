@@ -2,6 +2,7 @@
 
 {% block content %}
 <h2>{{ title }}</h2>
+{# ЛР 10: multipart/form-data передаёт выбранный файл изображения вместе с полями статьи. #}
 <form method="POST" enctype="multipart/form-data">
     {% csrf_token %}
     <div>

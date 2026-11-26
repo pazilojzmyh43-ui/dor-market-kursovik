@@ -9,16 +9,22 @@ from django.conf import settings
 from app import forms, views
 
 urlpatterns = [
+    # ЛР 4: маршрут связывает URL сайта с контроллером views.
     path('', views.home, name='home'),
     path('contact/', views.contact, name='contact'),
+    # ЛР 5: отдельный адрес открывает форму обратной связи.
+    path('feedback/', views.feedback, name='feedback'),
     path('about/', views.about, name='about'),
     path('links/', views.links, name='links'),
+    # ЛР 8–9: список публикаций, отдельная статья и комментарии к ней.
     path('blog/', views.blog, name='blog'),
     path('blogpost/<int:parametr>/', views.blogpost, name='blogpost'),
     path('newpost/', views.newpost, name='newpost'),
     path('newpost/<int:parametr>/', views.editpost, name='editpost'),
     path('newpost/<int:parametr>/delete/', views.deletepost, name='deletepost'),
+    # ЛР 10: отдельная страница с видео по теме сайта.
     path('videopost/', views.videopost, name='videopost'),
+    # ЛР 6: адреса регистрации, входа и выхода работают с системой пользователей Django.
     path('registration/', views.registration, name='registration'),
     path('catalog/', views.catalog, name='catalog'),
     path('catalog/items/<int:parametr>/', views.catalog_items, name='catalog_items'),
@@ -39,6 +45,7 @@ urlpatterns = [
     path('users/', views.users, name='users'),
     path('users/manager/', views.manager_add, name='manager_add'),
     path('users/<int:parametr>/delete/', views.user_delete, name='user_delete'),
+    # ЛР 6: LoginView проверяет учётные данные, RoleLoginView перенаправляет пользователя по роли.
     path('login/',
          views.RoleLoginView.as_view
          (
@@ -52,6 +59,7 @@ urlpatterns = [
          ),
          name='login'),
     path('logout/', LogoutView.as_view(next_page='/'), name='logout'),
+    # ЛР 6: вход в стандартную административную панель Django.
     path('admin/', admin.site.urls),
 ]
 

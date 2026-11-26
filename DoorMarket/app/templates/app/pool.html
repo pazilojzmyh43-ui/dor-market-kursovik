@@ -1,0 +1,27 @@
+{% extends "app/layout.html" %}
+
+{% block content %}
+<h2>{{ title }}</h2>
+
+{% if submitted %}
+<div class="alert alert-success" role="status">
+    <h3>Спасибо за отзыв!</h3>
+    <p>Ваши ответы:</p>
+</div>
+<dl class="feedback-answers">
+    {% for label, value in answers %}
+    <dt>{{ label }}</dt>
+    <dd>{{ value }}</dd>
+    {% endfor %}
+</dl>
+<p><a class="btn btn-default" href="{% url 'feedback' %}">Оставить ещё один отзыв</a></p>
+{% else %}
+<p>Расскажите, что вам понравилось в сайте DoorMarket и какие двери вы выбираете.</p>
+{# ЛР 5: форма отправляется POST-запросом и содержит CSRF-токен Django. #}
+<form method="POST" class="feedback-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Отправить отзыв</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -2,15 +2,23 @@ from datetime import datetime
 from decimal import Decimal
 from django.db import models
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.contrib.auth.models import User
 
 
+def _normalize_product_name(value):
+    """Сводит регистр и лишние пробелы для сравнения названий товаров."""
+    return ' '.join((value or '').split()).casefold()
+
+
+# ЛР 7: модель статьи задаёт структуру таблицы Posts; ЛР 8 использует её в ленте и подробной странице.
 class Blog(models.Model):
     title = models.CharField(max_length=100, unique_for_date="posted", verbose_name="Заголовок")
     description = models.TextField(verbose_name="Краткое содержание")
     content = models.TextField(verbose_name="Полное содержание")
     posted = models.DateTimeField(default=datetime.now, db_index=True, verbose_name="Опубликована")
+    # ЛР 10: файл загружается в MEDIA_ROOT/posts и хранится относительно MEDIA_URL.
     image = models.FileField(upload_to='posts', default='temp.jpg', verbose_name="Путь к картинке")
     # Самостоятельная работа 7: автор статьи из модели User
     author = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Автор")
@@ -28,6 +36,7 @@ class Blog(models.Model):
         verbose_name_plural = "статьи блога"
 
 
+# ЛР 9: каждый комментарий связан с автором и статьёй внешними ключами.
 class Comment(models.Model):
     text = models.TextField(verbose_name="Комментарий")
     date = models.DateTimeField(default=datetime.now, db_index=True, verbose_name="Дата")
@@ -41,6 +50,7 @@ class Comment(models.Model):
         db_table = "Comments"
         verbose_name = "Комментарий"
         verbose_name_plural = "Комментарии к статьям блога"
+        # Новые комментарии отображаются первыми.
         ordering = ["-date"]
 
 
@@ -60,6 +70,9 @@ class Category(models.Model):
 
 class Product(models.Model):
     name = models.CharField(max_length=200, verbose_name="Название")
+    # Отдельное нормализованное значение обеспечивает уникальность в БД,
+    # включая регистр кириллицы, который SQLite сравнивает не всегда корректно.
+    normalized_name = models.CharField(max_length=600, unique=True, editable=False)
     short_description = models.TextField(verbose_name="Краткое описание")
     full_description = models.TextField(verbose_name="Полное описание")
     price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
@@ -68,6 +81,46 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def _prepare_name(self):
+        self.name = ' '.join((self.name or '').split())
+        normalized = _normalize_product_name(self.name)
+
+        current = None
+        if self.pk is not None:
+            current = Product.objects.filter(pk=self.pk).values('name', 'normalized_name').first()
+
+        # Сохраняем служебный ключ ранее существовавшего дубля, чтобы его
+        # можно было исправить или удалить без потери данных.
+        if current and _normalize_product_name(current['name']) == normalized:
+            self.normalized_name = current['normalized_name'] or normalized
+            return
+
+        if normalized:
+            products = Product.objects.all()
+            if self.pk is not None:
+                products = products.exclude(pk=self.pk)
+            duplicate_exists = any(
+                _normalize_product_name(existing_name) == normalized
+                for existing_name in products.values_list('name', flat=True).iterator()
+            )
+            if duplicate_exists:
+                raise ValidationError({
+                    'name': "Товар с таким названием уже есть в каталоге. Укажите другое название."
+                })
+
+        self.normalized_name = normalized
+
+    def clean(self):
+        super().clean()
+        self._prepare_name()
+
+    def save(self, *args, **kwargs):
+        self._prepare_name()
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            kwargs['update_fields'] = set(update_fields) | {'name', 'normalized_name'}
+        super().save(*args, **kwargs)
 
     class Meta:
         db_table = "Products"
@@ -123,6 +176,7 @@ class OrderLine(models.Model):
         verbose_name_plural = "строки заказа"
 
 
+# ЛР 6–7: регистрация моделей в административном разделе для управления данными.
 admin.site.register(Blog)
 admin.site.register(Comment)
 admin.site.register(Category)

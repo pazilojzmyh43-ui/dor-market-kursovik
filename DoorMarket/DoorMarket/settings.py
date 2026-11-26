@@ -67,7 +67,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-# Лабораторная работа 1: код языка сайта ru-ru
+# ЛР 4: язык по умолчанию для русскоязычного интерфейса сайта.
 LANGUAGE_CODE = 'ru-ru'
 
 TIME_ZONE = 'Europe/Moscow'
@@ -78,11 +78,13 @@ USE_L10N = True
 
 USE_TZ = False
 
+# Статические файлы интерфейса (CSS, логотип, Bootstrap) отделены от загрузок.
 STATIC_URL = '/static/'
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 # Лабораторная работа 6: загрузка файлов в папку media
+# ЛР 10: загруженные изображения и видео лежат отдельно от исходного кода.
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 MEDIA_URL = '/media/'
